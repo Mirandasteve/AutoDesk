@@ -2,7 +2,11 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAsync, useDebounced } from '../../hooks/useAsync.js'
-import { metaApi, ticketApi } from '../../services/api'
+import {
+  metaApi,
+  ticketApi,
+  mlTelemetryApi,
+} from '../../services/api'
 import { loadTicketClassifier } from '../../services/ticketClassifier.js'
 import { PriorityBadge } from '../../utils/format.jsx'
 import {
@@ -31,6 +35,29 @@ const PREVIEW_MIN_CHARS = 10
 
 const MODEL_NAME = 'autodesk-ticket-classifier-onnx-int8'
 
+// Send telemetry without blocking classification or ticket submission.
+function sendPredictionTelemetry(event) {
+  try {
+    const telemetryEvent = {
+      event_id: crypto.randomUUID(),
+      model_name: MODEL_NAME,
+      runtime: 'transformers.js-onnxruntime-web',
+      execution_provider: 'wasm',
+      ...event,
+    }
+
+    void mlTelemetryApi.recordEvents([telemetryEvent]).catch((error) => {
+      console.warn(
+        'Prediction telemetry could not be recorded:',
+        error
+      )
+    })
+  } catch (error) {
+    // Telemetry must never prevent a ticket from being created.
+    console.warn('Could not prepare prediction telemetry:', error)
+  }
+}
+
 // Classify the ticket in the browser using the local ONNX model.
 async function classifyTicket(title, description) {
   const combinedText = [title.trim(), description.trim()]
@@ -42,39 +69,70 @@ async function classifyTicket(title, description) {
     throw new Error('Please enter a ticket title and description.')
   }
 
+  // Load the model before starting the inference timer.
   const classifier = await loadTicketClassifier()
 
-  // Request predictions for all six categories.
-  const predictions = await classifier(combinedText, {
-    top_k: 6,
-  })
+  // Measure actual inference time, excluding model loading.
+  const inferenceStarted = performance.now()
 
-  if (!Array.isArray(predictions) || predictions.length === 0) {
-    throw new Error('The AI model could not classify this ticket.')
-  }
+  try {
+    // Request predictions for all six categories.
+    const predictions = await classifier(combinedText, {
+      top_k: 6,
+    })
 
-  const topCandidates = predictions
-    .map((prediction) => ({
-      category: prediction.label,
-      confidence: Number(prediction.score),
-    }))
-    .filter(
-      (candidate) =>
-        candidate.category &&
-        Number.isFinite(candidate.confidence)
+    const inferenceMs = Math.round(
+      performance.now() - inferenceStarted
     )
-    .sort((a, b) => b.confidence - a.confidence)
 
-  if (topCandidates.length === 0) {
-    throw new Error('The AI model returned an invalid prediction.')
-  }
+    if (!Array.isArray(predictions) || predictions.length === 0) {
+      throw new Error('The AI model could not classify this ticket.')
+    }
 
-  return {
-    category: topCandidates[0].category,
-    confidence: topCandidates[0].confidence,
-    top_k: topCandidates,
-    source: 'distilbert-browser',
-    model: MODEL_NAME,
+    const topCandidates = predictions
+      .map((prediction) => ({
+        category: prediction.label,
+        confidence: Number(prediction.score),
+      }))
+      .filter(
+        (candidate) =>
+          candidate.category &&
+          Number.isFinite(candidate.confidence)
+      )
+      .sort((a, b) => b.confidence - a.confidence)
+
+    if (topCandidates.length === 0) {
+      throw new Error('The AI model returned an invalid prediction.')
+    }
+
+    const result = {
+      category: topCandidates[0].category,
+      confidence: topCandidates[0].confidence,
+      top_k: topCandidates,
+      source: 'distilbert-browser',
+      model: MODEL_NAME,
+    }
+
+    // Record one event for this completed inference.
+    sendPredictionTelemetry({
+      event_type: 'prediction',
+      category: result.category,
+      confidence: result.confidence,
+      inference_ms: inferenceMs,
+    })
+
+    return result
+  } catch (error) {
+    // Record inference errors without sending ticket content.
+    sendPredictionTelemetry({
+      event_type: 'prediction_error',
+      error_code: 'PREDICTION_FAILED',
+      inference_ms: Math.round(
+        performance.now() - inferenceStarted
+      ),
+    })
+
+    throw error
   }
 }
 

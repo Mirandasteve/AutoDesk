@@ -1,3 +1,4 @@
+
 /**
  * Typed HTTP client for the AutoDesk API.
  *
@@ -117,12 +118,23 @@ export const authApi = {
 }
 
 // ---------------------------------------------------------------------------
-// Metadata (public) - drives every dropdown so the UI can never offer a value
-// the API would reject.
+// Metadata (public)
 // ---------------------------------------------------------------------------
 export const metaApi = {
   get: () => request({ method: 'get', url: '/meta' }),
   health: () => request({ method: 'get', url: '/health' }),
+}
+
+// ---------------------------------------------------------------------------
+// ML Telemetry
+// ---------------------------------------------------------------------------
+export const mlTelemetryApi = {
+  recordEvents: (events) =>
+    request({
+      method: 'post',
+      url: '/ml-telemetry/events',
+      data: { events },
+    }),
 }
 
 // ---------------------------------------------------------------------------
@@ -138,11 +150,11 @@ export const ticketApi = {
     request({ method: 'post', url: `/tickets/${id}/notes`, data: { notes } }),
   metadata: () => request({ method: 'get', url: '/tickets/metadata' }),
   lookup: (description, title, classification) =>
-  request({
-    method: 'post',
-    url: '/tickets/lookup',
-    data: { description, title, classification },
-  }),
+    request({
+      method: 'post',
+      url: '/tickets/lookup',
+      data: { description, title, classification },
+    }),
   claim: (id) => request({ method: 'post', url: `/tickets/${id}/claim` }),
 }
 
@@ -174,8 +186,12 @@ export const adminApi = {
   slaScan: () => request({ method: 'post', url: '/admin/sla/scan' }),
   reports: () => request({ method: 'get', url: '/admin/reports' }),
   mlStatus: () => request({ method: 'get', url: '/admin/ml-status' }),
-  // `updatePriority` also re-runs the priority engine; without it the backend
-  // only refreshes category, team and confidence, leaving human triage intact.
+  mlTelemetry: (period = 'all') =>
+  request({
+    method: 'get',
+    url: '/admin/ml-telemetry',
+    params: { period },
+  }),
   reclassify: (id, updatePriority) =>
     request({
       method: 'post',

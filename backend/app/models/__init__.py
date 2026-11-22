@@ -7,7 +7,7 @@ so that Flask-SQLAlchemy can resolve the relationships at import time.
 """
 
 from __future__ import annotations
-
+from app.models.ml_telemetry import MLTtelemetryEvent
 from app.models.notification import NOTIFICATION_TYPES, Notification
 from app.models.ticket import (
     ALLOWED_TRANSITIONS,

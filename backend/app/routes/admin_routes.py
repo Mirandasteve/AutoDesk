@@ -27,16 +27,17 @@ requesting any of these receives HTTP 403 before the handler body executes.
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, Optional
 
 from flask import Blueprint, current_app, request
 from flask_jwt_extended import jwt_required
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 
 from app.extensions import db
 from app.ml import predictor
 from app.models.ticket import CATEGORIES, PRIORITIES, STATUSES
+from app.models.ml_telemetry import MLTtelemetryEvent
 from app.models.user import User
 from app.services import (
     analytics_service,
@@ -524,6 +525,223 @@ def sla_scan():
             f"SLA scan complete: {len(result['warning'])} near deadline, "
             f"{len(result['breach'])} breached."
         ),
+    )
+
+
+
+
+# ---------------------------------------------------------------------------
+# Browser ML telemetry analytics
+# ---------------------------------------------------------------------------
+@bp.get("/ml-telemetry")
+@role_required("admin")
+def ml_telemetry_analytics():
+    """Return browser ML telemetry, with optional date filtering."""
+
+    model = MLTtelemetryEvent
+
+    # Supported periods: last 7 days, last 30 days, or all recorded events.
+    period = (request.args.get("period") or "all").strip().lower()
+    if period not in ("7d", "30d", "all"):
+        return validation_error(
+            "Invalid period. Use 7d, 30d, or all.",
+            {"period": "Allowed values are 7d, 30d, and all."},
+        )
+
+    now = datetime.now(timezone.utc)
+    filters = []
+
+    if period == "7d":
+        filters.append(model.created_at >= now - timedelta(days=7))
+    elif period == "30d":
+        filters.append(model.created_at >= now - timedelta(days=30))
+
+    # Total events within the selected period.
+    total_events = int(
+        db.session.execute(
+            select(func.count()).select_from(model).where(*filters)
+        ).scalar_one()
+        or 0
+    )
+
+    # Counts by event type.
+    event_counts = db.session.execute(
+        select(model.event_type, func.count())
+        .where(*filters)
+        .group_by(model.event_type)
+    ).all()
+
+    event_summary = {
+        event_type: int(count)
+        for event_type, count in event_counts
+    }
+
+    # Prediction-only metrics. Confidence remains a 0..1 value in the API;
+    # the frontend should multiply by 100 when displaying a percentage.
+    prediction_filter = [
+        *filters,
+        model.event_type == "prediction",
+    ]
+
+    prediction_stats = db.session.execute(
+        select(
+            func.count(),
+            func.avg(model.confidence),
+            func.avg(model.inference_ms),
+        ).where(*prediction_filter)
+    ).one()
+
+    prediction_count = int(prediction_stats[0] or 0)
+    average_confidence = (
+        float(prediction_stats[1])
+        if prediction_stats[1] is not None
+        else None
+    )
+    average_inference_ms = (
+        float(prediction_stats[2])
+        if prediction_stats[2] is not None
+        else None
+    )
+
+    # Category distribution for predictions.
+    category_rows = db.session.execute(
+        select(model.category, func.count())
+        .where(
+            *prediction_filter,
+            model.category.is_not(None),
+        )
+        .group_by(model.category)
+        .order_by(func.count().desc())
+    ).all()
+
+    category_distribution = [
+        {"category": category, "count": int(count)}
+        for category, count in category_rows
+    ]
+
+    # Daily trend: prediction volume, mean confidence, and mean inference time.
+    prediction_date = func.date(model.created_at)
+
+    trend_rows = db.session.execute(
+        select(
+            prediction_date.label("prediction_date"),
+            func.count().label("prediction_count"),
+            func.avg(model.confidence).label("average_confidence"),
+            func.avg(model.inference_ms).label("average_inference_ms"),
+        )
+        .where(*prediction_filter)
+        .group_by(prediction_date)
+        .order_by(prediction_date.asc())
+    ).all()
+
+    daily_trends = [
+        {
+            "date": str(row.prediction_date),
+            "prediction_count": int(row.prediction_count),
+            "average_confidence": (
+                float(row.average_confidence)
+                if row.average_confidence is not None
+                else None
+            ),
+            "average_inference_ms": (
+                float(row.average_inference_ms)
+                if row.average_inference_ms is not None
+                else None
+            ),
+        }
+        for row in trend_rows
+    ]
+
+    # Daily prediction counts split by category.
+    daily_category_rows = db.session.execute(
+        select(
+            prediction_date.label("prediction_date"),
+            model.category,
+            func.count().label("prediction_count"),
+        )
+        .where(
+            *prediction_filter,
+            model.category.is_not(None),
+        )
+        .group_by(prediction_date, model.category)
+        .order_by(prediction_date.asc(), model.category.asc())
+    ).all()
+
+    daily_category_distribution = [
+        {
+            "date": str(row.prediction_date),
+            "category": row.category,
+            "count": int(row.prediction_count),
+        }
+        for row in daily_category_rows
+    ]
+
+    # Prediction errors and model-load failures within the selected period.
+    prediction_errors = int(
+        db.session.execute(
+            select(func.count())
+            .select_from(model)
+            .where(
+                *filters,
+                model.event_type == "prediction_error",
+            )
+        ).scalar_one()
+        or 0
+    )
+
+    model_load_failures = int(
+        db.session.execute(
+            select(func.count())
+            .select_from(model)
+            .where(
+                *filters,
+                model.event_type == "model_load_failure",
+            )
+        ).scalar_one()
+        or 0
+    )
+
+    # Number of distinct authenticated users represented in this period.
+    active_users = int(
+        db.session.execute(
+            select(func.count(func.distinct(model.user_id)))
+            .where(
+                *filters,
+                model.user_id.is_not(None),
+            )
+        ).scalar_one()
+        or 0
+    )
+
+    # Most recent 20 events within the selected period.
+    recent_events = db.session.execute(
+        select(model)
+        .where(*filters)
+        .order_by(model.created_at.desc(), model.id.desc())
+        .limit(20)
+    ).scalars().all()
+
+    return success_response(
+        {
+            "period": period,
+            "summary": {
+                "total_events": total_events,
+                "total_predictions": prediction_count,
+                "average_confidence": average_confidence,
+                "average_inference_ms": average_inference_ms,
+                "prediction_errors": prediction_errors,
+                "model_load_failures": model_load_failures,
+                "active_users": active_users,
+            },
+            "event_counts": event_summary,
+            "category_distribution": category_distribution,
+            "daily_trends": daily_trends,
+            "daily_category_distribution": daily_category_distribution,
+            "recent_events": [
+                event.to_dict() for event in recent_events
+            ],
+        },
+        message="Browser ML telemetry analytics loaded.",
     )
 
 
