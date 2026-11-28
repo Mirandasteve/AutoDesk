@@ -14,7 +14,9 @@ import {
   LogoMark,
   LogOutIcon,
   MenuIcon,
+  MoonIcon,
   PlusIcon,
+  SunIcon,
   TicketIcon,
   UsersIcon,
 } from './icons.jsx'
@@ -197,6 +199,18 @@ export default function AppShell() {
   const location = useLocation()
   const [unread, setUnread] = useState(0)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+
+  function toggleTheme() {
+    const next = !dark
+    document.documentElement.classList.toggle('dark', next)
+    try {
+      localStorage.setItem('autodesk-theme', next ? 'dark' : 'light')
+    } catch {
+      // Storage can be disabled; the theme still applies for this session.
+    }
+    setDark(next)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -238,6 +252,18 @@ export default function AppShell() {
       (item.to !== '/dashboard' && item.to !== '/agent' && item.to !== '/admin'
         ? location.pathname.startsWith(item.to)
         : false),
+  )
+
+  const themeButton = (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      className="btn-icon border border-slate-200"
+      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+    >
+      {dark ? <SunIcon className="h-5 w-5" /> : <MoonIcon className="h-5 w-5" />}
+    </button>
   )
 
   return (
@@ -296,12 +322,15 @@ export default function AppShell() {
             <LogoMark className="h-8 w-8" />
             <span className="truncate text-sm font-semibold tracking-tight text-ink">AutoDesk</span>
           </div>
-          <Link to="/notifications" className="btn-icon relative -mr-1" aria-label="Notifications">
-            <BellIcon className="h-5 w-5" />
-            {unread > 0 && (
-              <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-surface" />
-            )}
-          </Link>
+          <div className="flex items-center gap-1">
+            {themeButton}
+            <Link to="/notifications" className="btn-icon relative -mr-1" aria-label="Notifications">
+              <BellIcon className="h-5 w-5" />
+              {unread > 0 && (
+                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-surface" />
+              )}
+            </Link>
+          </div>
         </div>
 
         {/* ---- Desktop header ---- */}
@@ -325,6 +354,7 @@ export default function AppShell() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
+            {themeButton}
             <Link
               to="/notifications"
               className="btn-icon relative border border-slate-200"

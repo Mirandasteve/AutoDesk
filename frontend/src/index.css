@@ -6,6 +6,17 @@
    BASE
    ===================================================================== */
 @layer base {
+  /* Light-mode RGB channels: identical to the original Tailwind hex tokens. */
+  :root {
+    --canvas: 245 247 252;
+    --surface: 255 255 255;
+    --hairline: 230 234 242;
+    --ink: 16 24 40;
+    --ink-soft: 71 84 103;
+    --ink-muted: 102 112 133;
+    --ink-faint: 152 162 179;
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -375,6 +386,237 @@
     @apply pointer-events-none absolute -bottom-48 -right-32 h-[32rem] w-[32rem] rounded-full opacity-70 blur-3xl;
     background: radial-gradient(circle, rgb(228 219 255 / 0.85) 0%, transparent 65%);
     content: '';
+  }
+}
+
+/* =====================================================================
+   DARK MODE
+
+   Opt in by putting `dark` on <html>. Everything above is the untouched
+   light theme; the variables below swap the semantic tokens in place and
+   the overrides only change colours — never layout, spacing or typography.
+   Rules are screen-only so printed reports keep their light appearance.
+   ===================================================================== */
+@media screen {
+  .dark {
+    --canvas: 11 17 30;
+    --surface: 20 28 43;
+    --hairline: 39 51 71;
+    --ink: 232 237 247;
+    --ink-soft: 199 210 227;
+    --ink-muted: 154 167 188;
+    --ink-faint: 120 134 156;
+    color-scheme: dark;
+    scrollbar-color: #3b4a63 transparent;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: #3b4a63;
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: #4d5f7d;
+  }
+
+  .dark ::selection {
+    background-color: rgb(74 104 245 / 0.35);
+    color: #e8edf7;
+  }
+
+  /* Decorative meshes keep their shape, with dimmer inks. */
+  .dark .bg-canvas-mesh {
+    background-image:
+      radial-gradient(60rem 40rem at 12% -10%, rgb(47 74 232 / 0.14) 0%, transparent 55%),
+      radial-gradient(48rem 32rem at 100% 0%, rgb(124 44 224 / 0.13) 0%, transparent 50%);
+  }
+
+  .dark .auth-canvas::before {
+    background: radial-gradient(circle, rgb(47 74 232 / 0.24) 0%, transparent 65%);
+  }
+
+  .dark .auth-canvas::after {
+    background: radial-gradient(circle, rgb(124 44 224 / 0.22) 0%, transparent 65%);
+  }
+
+  /* Neutral panels, tracks and dividers. Badges keep their exact hues. */
+  .dark :is(.bg-slate-50, [class~='bg-slate-50/60'], [class~='bg-slate-50/70'], [class~='bg-slate-50/80']):not([class*='badge']) {
+    background-color: rgb(28 38 57 / 0.85);
+  }
+
+  .dark .bg-slate-100:not([class*='badge']),
+  .dark .bg-amber-100:not([class*='badge']),
+  .dark .bg-emerald-100:not([class*='badge']) {
+    background-color: rgb(36 48 69);
+  }
+
+  .dark .bg-brand-100:not([class*='badge']) {
+    background-color: rgb(74 104 245 / 0.24);
+  }
+
+  .dark :is(.bg-slate-200, .bg-slate-300):not([class*='badge']) {
+    background-color: rgb(45 59 82);
+  }
+
+  .dark .bg-white:not([class*='badge']) {
+    background-color: rgb(20 28 43);
+  }
+
+  .dark [class~='bg-white/70']:not([class*='badge']) {
+    background-color: rgb(255 255 255 / 0.12);
+  }
+
+  .dark [class~='bg-ink/40'] {
+    background-color: rgb(3 7 18 / 0.72);
+  }
+
+  .dark :is(.border-slate-100, .border-slate-200, .border-slate-300):not([class*='badge']) {
+    border-color: #273347;
+  }
+
+  .dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+    border-color: #273347;
+  }
+
+  .dark :is(.ring-slate-200, [class~='ring-slate-200/70']):not([class*='badge']) {
+    --tw-ring-color: rgb(39 51 71 / 0.9);
+  }
+
+  .dark .ring-white:not([class*='badge']) {
+    --tw-ring-color: rgb(255 255 255 / 0.25);
+  }
+
+  .dark :is(.text-slate-200, .text-slate-300, .text-slate-400, .text-slate-500, .text-slate-600):not([class*='badge']) {
+    color: #9aa7bc;
+  }
+
+  /* Tinted panels and icon tiles, recoloured as dark translucent fills. */
+  .dark :is(.bg-brand-50, [class~='bg-brand-50/30'], [class~='bg-brand-50/40'], [class~='bg-brand-50/50'], [class~='bg-brand-50/60'], [class~='bg-brand-50/70'], [class~='bg-brand-50/80']):not([class*='badge']) {
+    background-color: rgb(74 104 245 / 0.16);
+  }
+
+  .dark :is(.bg-accent-50, [class~='bg-accent-50/50'], [class~='bg-accent-50/60']):not([class*='badge']) {
+    background-color: rgb(138 76 243 / 0.16);
+  }
+
+  .dark :is(.bg-emerald-50, [class~='bg-emerald-50/50'], [class~='bg-emerald-50/80']):not([class*='badge']) {
+    background-color: rgb(16 185 129 / 0.14);
+  }
+
+  .dark :is(.bg-amber-50, [class~='bg-amber-50/50'], [class~='bg-amber-50/60'], [class~='bg-amber-50/80']):not([class*='badge']) {
+    background-color: rgb(245 158 11 / 0.14);
+  }
+
+  .dark :is(.bg-rose-50, [class~='bg-rose-50/50'], [class~='bg-rose-50/70'], [class~='bg-rose-50/80']):not([class*='badge']) {
+    background-color: rgb(244 63 94 / 0.14);
+  }
+
+  .dark .bg-sky-50:not([class*='badge']) {
+    background-color: rgb(56 189 248 / 0.14);
+  }
+
+  .dark .bg-orange-50:not([class*='badge']) {
+    background-color: rgb(251 146 60 / 0.14);
+  }
+
+  .dark :is(.border-brand-200, [class~='border-brand-200/80'], .border-brand-300):not([class*='badge']) {
+    border-color: rgb(74 104 245 / 0.38);
+  }
+
+  .dark :is(.border-accent-200, [class~='border-accent-200/80']):not([class*='badge']) {
+    border-color: rgb(138 76 243 / 0.38);
+  }
+
+  .dark :is(.border-emerald-200, [class~='border-emerald-200/80']):not([class*='badge']) {
+    border-color: rgb(16 185 129 / 0.38);
+  }
+
+  .dark :is(.border-amber-200, [class~='border-amber-200/80']):not([class*='badge']) {
+    border-color: rgb(245 158 11 / 0.38);
+  }
+
+  .dark :is(.border-rose-200, [class~='border-rose-200/80']):not([class*='badge']) {
+    border-color: rgb(244 63 94 / 0.38);
+  }
+
+  .dark :is(.ring-brand-100, .ring-brand-200):not([class*='badge']) {
+    --tw-ring-color: rgb(74 104 245 / 0.35);
+  }
+
+  .dark :is(.ring-accent-100, .ring-emerald-100, .ring-amber-100, .ring-rose-100):not([class*='badge']) {
+    --tw-ring-color: rgb(148 163 184 / 0.28);
+  }
+
+  .dark :is(.text-brand-600, .text-brand-700, .text-brand-800, .text-brand-900):not([class*='badge']) {
+    color: #a9bfff;
+  }
+
+  .dark :is(.text-accent-700, .text-accent-800):not([class*='badge']) {
+    color: #c1a6ff;
+  }
+
+  .dark :is(.text-emerald-600, .text-emerald-700, .text-emerald-900):not([class*='badge']) {
+    color: #6ee7b7;
+  }
+
+  .dark :is(.text-amber-600, .text-amber-700, .text-amber-800, .text-amber-900):not([class*='badge']) {
+    color: #fcd34d;
+  }
+
+  .dark :is(.text-rose-500, .text-rose-600, .text-rose-700, .text-rose-900):not([class*='badge']) {
+    color: #fda4af;
+  }
+
+  .dark .text-sky-600:not([class*='badge']) {
+    color: #7dd3fc;
+  }
+
+  .dark .text-orange-600:not([class*='badge']) {
+    color: #fdba74;
+  }
+
+  /* Form controls and loading placeholders. */
+  .dark .checkbox {
+    border-color: #3b4a63;
+    accent-color: #6d8bfa;
+  }
+
+  .dark .select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%239aa7bc'%3E%3Cpath fill-rule='evenodd' d='M5.23 7.21a.75.75 0 011.06.02L10 11.17l3.71-3.94a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z' clip-rule='evenodd'/%3E%3C/svg%3E");
+  }
+
+  .dark .skeleton {
+    background-color: rgb(45 59 82);
+  }
+
+  .dark .skeleton::after {
+    background-image: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
+  }
+
+  .dark [class~='hover:bg-black/5']:hover {
+    background-color: rgb(255 255 255 / 0.08);
+  }
+
+  /* Recharts chrome is set inline by the component library, not by classes. */
+  .dark .recharts-cartesian-axis-tick text {
+    fill: #9aa7bc;
+  }
+
+  .dark .recharts-cartesian-grid line {
+    stroke: #273347;
+  }
+
+  .dark .recharts-default-tooltip {
+    background-color: #141c2b !important;
+    border-color: #273347 !important;
+    color: #e8edf7 !important;
+  }
+
+  .dark .recharts-legend-item-text {
+    color: #c7d2e3;
+  }
+
+  .dark .recharts-pie-sector path {
+    stroke: #141c2b;
   }
 }
 

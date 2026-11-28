@@ -9,6 +9,7 @@
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,jsx}'],
+  darkMode: 'class',
   theme: {
     extend: {
       fontFamily: {
@@ -56,14 +57,16 @@ export default {
           900: '#4a1a7c',
         },
         // Neutral canvas tokens, so `bg-canvas` never has to be re-guessed.
-        canvas: '#f5f7fc',
-        surface: '#ffffff',
-        hairline: '#e6eaf2',
+        // RGB channels live in CSS variables; `.dark` swaps them in place, so
+        // every opacity variant (bg-surface/85, bg-ink/40, ...) follows suit.
+        canvas: 'rgb(var(--canvas) / <alpha-value>)',
+        surface: 'rgb(var(--surface) / <alpha-value>)',
+        hairline: 'rgb(var(--hairline) / <alpha-value>)',
         ink: {
-          DEFAULT: '#101828',
-          soft: '#475467',
-          muted: '#667085',
-          faint: '#98a2b3',
+          DEFAULT: 'rgb(var(--ink) / <alpha-value>)',
+          soft: 'rgb(var(--ink-soft) / <alpha-value>)',
+          muted: 'rgb(var(--ink-muted) / <alpha-value>)',
+          faint: 'rgb(var(--ink-faint) / <alpha-value>)',
         },
       },
       boxShadow: {
