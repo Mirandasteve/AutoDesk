@@ -230,7 +230,7 @@
   }
 
   .badge-low {
-    @apply bg-sky-50 text-sky-700 ring-sky-200;
+    @apply bg-emerald-50 text-emerald-700 ring-emerald-200;
   }
 
   /* Status ------------------------------------------------------------ */
