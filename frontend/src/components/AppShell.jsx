@@ -1,5 +1,5 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../context/AuthContext.jsx'
 import { Alert } from './ui.jsx'
 import {
@@ -200,10 +200,21 @@ export default function AppShell() {
   const [unread, setUnread] = useState(0)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'))
+  const transitionTimer = useRef(null)
 
   function toggleTheme() {
     const next = !dark
-    document.documentElement.classList.toggle('dark', next)
+    const root = document.documentElement
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+    // Let the CSS animate only the theme swap, never ordinary hover states.
+    if (!reducedMotion) {
+      root.classList.add('theme-transition')
+      clearTimeout(transitionTimer.current)
+      transitionTimer.current = setTimeout(() => root.classList.remove('theme-transition'), 300)
+    }
+
+    root.classList.toggle('dark', next)
     try {
       localStorage.setItem('autodesk-theme', next ? 'dark' : 'light')
     } catch {
@@ -211,6 +222,8 @@ export default function AppShell() {
     }
     setDark(next)
   }
+
+  useEffect(() => () => clearTimeout(transitionTimer.current), [])
 
   useEffect(() => {
     let cancelled = false

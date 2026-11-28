@@ -405,7 +405,7 @@
     --ink: 232 237 247;
     --ink-soft: 199 210 227;
     --ink-muted: 154 167 188;
-    --ink-faint: 120 134 156;
+    --ink-faint: 141 156 181;
     color-scheme: dark;
     scrollbar-color: #3b4a63 transparent;
   }
@@ -596,6 +596,83 @@
     background-color: rgb(255 255 255 / 0.08);
   }
 
+  /* Component rules generated with @apply have no utility class to match, so
+     they need explicit dark declarations. Headers get a raised surface and
+     high-contrast ink; every other surface stays in the neutral dark scale. */
+  .dark .panel,
+  .dark .input:disabled {
+    background-color: rgb(28 38 57 / 0.85);
+  }
+
+  .dark .chip {
+    background-color: rgb(36 48 69);
+  }
+
+  .dark .table thead th {
+    background-color: #1c2639;
+    border-bottom-color: #273347;
+    color: #c7d2e3;
+  }
+
+  .dark .table tbody td {
+    border-bottom-color: #273347;
+  }
+
+  .dark .btn-secondary,
+  .dark .input,
+  .dark [class~='hover:border-slate-300']:hover {
+    border-color: #273347;
+  }
+
+  .dark .btn-secondary:hover,
+  .dark :is(.btn-ghost, .btn-icon):hover,
+  .dark [class~='hover:bg-slate-100']:hover {
+    background-color: rgb(45 59 82 / 0.8);
+  }
+
+  .dark .input:hover {
+    border-color: #3b4a63;
+  }
+
+  .dark .field-error {
+    color: #fda4af;
+  }
+
+  /* Variant utilities are separate class tokens, so their dark values must be
+     declared explicitly too. Priority/status badge hues are left untouched. */
+  .dark [class~='odd:bg-slate-50/70']:nth-child(odd) {
+    background-color: rgb(28 38 57 / 0.85);
+  }
+
+  .dark [class~='before:bg-slate-200']::before {
+    background-color: #273347;
+  }
+
+  .dark [class~='hover:bg-brand-50/30']:hover,
+  .dark [class~='hover:bg-brand-50/50']:hover {
+    background-color: rgb(74 104 245 / 0.16);
+  }
+
+  .dark .group:hover [class~='group-hover:bg-brand-100'] {
+    background-color: rgb(74 104 245 / 0.24);
+  }
+
+  .dark :is([class~='hover:border-brand-200'], [class~='hover:border-brand-300']):hover {
+    border-color: rgb(74 104 245 / 0.38);
+  }
+
+  .dark .group:hover [class~='group-hover:ring-brand-200'] {
+    --tw-ring-color: rgb(74 104 245 / 0.38);
+  }
+
+  .dark .group:hover [class~='group-hover:text-brand-700'] {
+    color: #a9bfff;
+  }
+
+  .dark .group:hover [class~='group-hover:text-slate-600'] {
+    color: #c7d2e3;
+  }
+
   /* Recharts chrome is set inline by the component library, not by classes. */
   .dark .recharts-cartesian-axis-tick text {
     fill: #9aa7bc;
@@ -617,6 +694,77 @@
 
   .dark .recharts-pie-sector path {
     stroke: #141c2b;
+  }
+}
+
+/* =====================================================================
+   THEME TRANSITIONS
+
+   Applied only while the shell briefly adds `.theme-transition`, so the
+   normal light-mode hover timings and reduced-motion preferences are kept.
+   Only colour-related properties are animated; layout is never touched.
+   ===================================================================== */
+@media screen and (prefers-reduced-motion: no-preference) {
+  html.theme-transition :where(
+    body,
+    .card,
+    .card-header,
+    .panel,
+    .chip,
+    .divider,
+    .table,
+    .table thead th,
+    .table tbody td,
+    .btn,
+    .input,
+    .select,
+    .checkbox,
+    .badge,
+    aside,
+    aside a,
+    header[data-app-header='true'],
+    header[data-app-header='true'] a,
+    footer,
+    [class*='bg-'],
+    [class*='border-'],
+    [class*='divide-'],
+    [class*='ring-'],
+    [class*='text-']
+  ) {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, box-shadow;
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  html.theme-transition :where(
+    body,
+    .card,
+    .card-header,
+    .panel,
+    .chip,
+    .divider,
+    .table,
+    .table thead th,
+    .table tbody td,
+    .btn,
+    .input,
+    .select,
+    .checkbox,
+    .badge,
+    aside,
+    aside a,
+    header[data-app-header='true'],
+    header[data-app-header='true'] a,
+    footer,
+    [class*='bg-'],
+    [class*='border-'],
+    [class*='divide-'],
+    [class*='ring-'],
+    [class*='text-']
+  ) {
+    transition-duration: 0ms !important;
   }
 }
 
