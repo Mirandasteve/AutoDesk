@@ -214,7 +214,7 @@ export default function Notifications() {
                           item.is_read ? 'font-semibold text-ink' : 'font-bold text-ink'
                         }`}
                       >
-                        {item.title}
+                        <span className="break-words">{item.title}</span>
                       </p>
                       <span className={`badge ${notificationTypeClass[item.type] ?? ''}`}>
                         {NOTIFICATION_TYPE_LABEL[item.type] ?? item.type}
@@ -224,7 +224,9 @@ export default function Notifications() {
                       )}
                     </div>
 
-                    <p className="mt-1 text-sm leading-relaxed text-ink-soft">{item.message}</p>
+                    <p className="mt-1 break-words text-sm leading-relaxed text-ink-soft">
+                      {item.message}
+                    </p>
 
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <span className="text-xs text-ink-faint">
@@ -233,7 +235,7 @@ export default function Notifications() {
                       {href && (
                         <Link
                           to={href}
-                          className="text-xs font-semibold text-brand-700 hover:underline"
+                          className="-my-2 inline-flex min-h-11 items-center py-2 text-xs font-semibold text-brand-700 hover:underline"
                         >
                           View ticket
                         </Link>
@@ -241,7 +243,7 @@ export default function Notifications() {
                       {!item.is_read && (
                         <button
                           type="button"
-                          className="text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
+                          className="-my-2 inline-flex min-h-11 items-center py-2 text-xs font-semibold text-ink-muted hover:text-ink hover:underline"
                           onClick={() => markOne(item.id)}
                           disabled={busyId === item.id}
                         >

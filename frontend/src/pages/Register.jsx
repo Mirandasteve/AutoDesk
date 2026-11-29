@@ -239,7 +239,10 @@ export default function Register() {
 
           <p className="mt-5 text-center text-sm text-ink-muted">
             Already registered?{' '}
-            <Link to="/login" className="font-semibold text-brand-700 hover:underline">
+            <Link
+              to="/login"
+              className="-my-2 inline-flex min-h-11 items-center py-2 font-semibold text-brand-700 hover:underline"
+            >
               Sign in
             </Link>
           </p>

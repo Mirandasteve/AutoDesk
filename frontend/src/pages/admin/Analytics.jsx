@@ -1,3 +1,4 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAsync } from '../../hooks/useAsync.js'
 import { adminApi } from '../../services/api'
@@ -82,6 +83,103 @@ const legendProps = {
   wrapperStyle: { fontSize: 11, paddingTop: 8 },
 }
 
+const TOOLTIP_GAP = 12
+const TOOLTIP_MARGIN = 8
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(value, Math.max(min, max)))
+}
+
+/**
+ * Viewport-aware pie tooltip.
+ *
+ * Recharts can only clamp its tooltip to the chart viewBox, so the shared
+ * Recharts tooltip is kept for the cartesian charts while this small overlay is
+ * used for the donut. It is positioned in viewport coordinates, which lets it
+ * avoid both the screen edges and the pie itself on every device.
+ */
+function PieTooltip({ tooltip, total }) {
+  const ref = useRef(null)
+  const [placement, setPlacement] = useState(null)
+
+  useLayoutEffect(() => {
+    if (!tooltip) {
+      setPlacement(null)
+      return
+    }
+
+    const node = ref.current
+    if (!node) return
+
+    const { width, height } = node.getBoundingClientRect()
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const pie = tooltip.pie
+    let left
+    let top
+
+    if (pie) {
+      const spaceRight = viewportWidth - pie.right - TOOLTIP_GAP
+      const spaceLeft = pie.left - TOOLTIP_GAP
+      const fitsRight = spaceRight >= width + TOOLTIP_MARGIN
+      const fitsLeft = spaceLeft >= width + TOOLTIP_MARGIN
+
+      if (fitsRight || fitsLeft) {
+        const preferLeft = tooltip.x >= (pie.left + pie.right) / 2
+        left = preferLeft && fitsLeft ? pie.left - width - TOOLTIP_GAP : pie.right + TOOLTIP_GAP
+        top = tooltip.y - height / 2
+      } else {
+        // Narrow phones cannot fit the card beside the donut: use the free
+        // vertical space instead, while staying close to the hovered sector.
+        const spaceBelow = viewportHeight - pie.bottom - TOOLTIP_GAP
+        const spaceAbove = pie.top - TOOLTIP_GAP
+        left = tooltip.x - width / 2
+        top = spaceBelow >= height || spaceBelow >= spaceAbove
+          ? pie.bottom + TOOLTIP_GAP
+          : pie.top - height - TOOLTIP_GAP
+      }
+    } else {
+      left = tooltip.x + TOOLTIP_GAP
+      if (left + width > viewportWidth - TOOLTIP_MARGIN) {
+        left = tooltip.x - width - TOOLTIP_GAP
+      }
+      top = tooltip.y - height / 2
+    }
+
+    setPlacement({
+      left: Math.round(clamp(left, TOOLTIP_MARGIN, viewportWidth - width - TOOLTIP_MARGIN)),
+      top: Math.round(clamp(top, TOOLTIP_MARGIN, viewportHeight - height - TOOLTIP_MARGIN)),
+    })
+  }, [tooltip])
+
+  if (!tooltip) return null
+
+  const value = Number(tooltip.value) || 0
+  const percentage = total > 0 ? formatPercent((value / total) * 100) : '-'
+
+  return (
+    <div
+      ref={ref}
+      role="status"
+      aria-live="polite"
+      className="pie-tooltip"
+      style={{
+        left: placement?.left ?? tooltip.x,
+        top: placement?.top ?? tooltip.y,
+        visibility: placement ? 'visible' : 'hidden',
+      }}
+    >
+      <span className="pie-tooltip-swatch" style={{ backgroundColor: tooltip.color }} />
+      <div className="min-w-0">
+        <p className="pie-tooltip-label">{tooltip.name}</p>
+        <p className="pie-tooltip-value">
+          {value} tickets <span aria-hidden="true">·</span> {percentage}
+        </p>
+      </div>
+    </div>
+  )
+}
+
 function ChartCard({ title, subtitle, icon, children, height = 'h-72' }) {
   return (
     <Card title={title} subtitle={subtitle} icon={icon}>
@@ -99,6 +197,27 @@ function ChartCard({ title, subtitle, icon, children, height = 'h-72' }) {
  */
 export default function Analytics() {
   const { data, loading, error, reload } = useAsync(() => adminApi.analytics(), [])
+  const [pieTooltip, setPieTooltip] = useState(null)
+
+  useEffect(() => {
+    if (!pieTooltip) return undefined
+
+    function hideOnOutsidePointer(event) {
+      if (!event.target.closest?.('.recharts-pie-sector')) setPieTooltip(null)
+    }
+    function hideOnViewportChange() {
+      setPieTooltip(null)
+    }
+
+    document.addEventListener('pointerdown', hideOnOutsidePointer)
+    window.addEventListener('resize', hideOnViewportChange)
+    window.addEventListener('scroll', hideOnViewportChange, true)
+    return () => {
+      document.removeEventListener('pointerdown', hideOnOutsidePointer)
+      window.removeEventListener('resize', hideOnViewportChange)
+      window.removeEventListener('scroll', hideOnViewportChange, true)
+    }
+  }, [pieTooltip])
 
   if (loading) {
     return (
@@ -127,6 +246,42 @@ export default function Analytics() {
   const notifications = data?.notifications ?? {}
   const users = data?.users ?? {}
   const priorities = PRIORITY_ORDER.filter((p) => matrix.some((row) => row.counts?.[p] !== undefined))
+  const categoryTotal = byCategory.reduce((sum, entry) => sum + (Number(entry.value) || 0), 0)
+
+  function showPieTooltip(entry, event) {
+    if (!entry) return
+
+    const target = event?.currentTarget
+    const pointerX = Number(event?.clientX)
+    const pointerY = Number(event?.clientY)
+    const sectorRect = target?.getBoundingClientRect?.()
+    const x = Number.isFinite(pointerX) ? pointerX : sectorRect ? sectorRect.left + sectorRect.width / 2 : 0
+    const y = Number.isFinite(pointerY) ? pointerY : sectorRect ? sectorRect.top + sectorRect.height / 2 : 0
+    // The chart surface is stable while Recharts animates the sectors; the pie
+    // group's bounding box grows during that animation and would misplace the
+    // tooltip on the first interaction.
+    const chartRect = target?.ownerSVGElement?.getBoundingClientRect?.()
+
+    setPieTooltip({
+      name: entry.name,
+      value: entry.value,
+      color: entry.fill ?? CHART_COLORS.category[entry.name] ?? FALLBACK_COLOR,
+      x,
+      y,
+      pie: chartRect
+        ? {
+            left: chartRect.left,
+            right: chartRect.right,
+            top: chartRect.top,
+            bottom: chartRect.bottom,
+          }
+        : null,
+    })
+  }
+
+  function hidePieTooltip() {
+    setPieTooltip(null)
+  }
 
   return (
     <>
@@ -192,6 +347,13 @@ export default function Analytics() {
                 paddingAngle={2}
                 stroke="#fff"
                 strokeWidth={2}
+                rootTabIndex={0}
+                onMouseEnter={(entry, index, event) => showPieTooltip(entry, event)}
+                onMouseMove={(entry, index, event) => showPieTooltip(entry, event)}
+                onMouseLeave={hidePieTooltip}
+                onFocus={(entry, index, event) => showPieTooltip(entry, event)}
+                onBlur={hidePieTooltip}
+                onClick={(entry, index, event) => showPieTooltip(entry, event)}
               >
                 {byCategory.map((entry) => (
                   <Cell
@@ -200,7 +362,6 @@ export default function Analytics() {
                   />
                 ))}
               </Pie>
-              <Tooltip {...tooltipProps} />
               <Legend {...legendProps} />
             </PieChart>
           </ResponsiveContainer>
@@ -214,7 +375,7 @@ export default function Analytics() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byPriority} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="name" {...axisProps} />
+              <XAxis dataKey="name" {...axisProps} minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps} />
               <Tooltip {...tooltipProps} cursor={{ fill: 'rgba(74, 104, 245, 0.06)' }} />
               <Bar dataKey="value" name="Tickets" radius={[6, 6, 0, 0]} maxBarSize={56}>
@@ -233,7 +394,7 @@ export default function Analytics() {
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={byStatus} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="name" {...axisProps} />
+              <XAxis dataKey="name" {...axisProps} minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps} />
               <Tooltip {...tooltipProps} cursor={{ fill: 'rgba(74, 104, 245, 0.06)' }} />
               <Bar dataKey="value" name="Tickets" radius={[6, 6, 0, 0]} maxBarSize={56}>
@@ -255,7 +416,7 @@ export default function Analytics() {
                 </linearGradient>
               </defs>
               <CartesianGrid {...gridProps} />
-              <XAxis dataKey="date" {...axisProps} />
+              <XAxis dataKey="date" {...axisProps} minTickGap={16} />
               <YAxis allowDecimals={false} {...axisProps} />
               <Tooltip {...tooltipProps} />
               <Area
@@ -474,12 +635,14 @@ export default function Analytics() {
         refreshing this page re-queries the database.{' '}
         <Link
           to="/admin/ml"
-          className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center gap-1 py-2 font-semibold text-brand-700 hover:underline"
         >
           Check the ML engine status
         </Link>
         .
       </p>
+
+      <PieTooltip tooltip={pieTooltip} total={categoryTotal} />
     </>
   )
 }

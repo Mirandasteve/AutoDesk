@@ -27,6 +27,13 @@
     @apply bg-canvas font-sans text-base leading-relaxed text-ink;
   }
 
+  /* Grid items default to min-content width, which lets wide tables push an
+     entire card past the viewport. A table's own scroll container should be
+     the only thing that overflows. */
+  .grid > * {
+    min-width: 0;
+  }
+
   /* Consistent, visible focus for every interactive element. */
   :focus-visible {
     @apply outline-none ring-2 ring-brand-500 ring-offset-2 ring-offset-canvas;
@@ -65,7 +72,7 @@
    ===================================================================== */
 @layer components {
   .card {
-    @apply rounded-2xl border border-hairline bg-surface shadow-card;
+    @apply min-w-0 rounded-2xl border border-hairline bg-surface shadow-card;
   }
 
   /* Interactive card: lifts on hover. Use for clickable panels. */
@@ -155,6 +162,30 @@
   }
 }
 
+/* Touch targets stay comfortable without changing the desktop rhythm. */
+@media (pointer: coarse) {
+  .btn,
+  .input,
+  .select,
+  .btn-icon {
+    min-height: 44px;
+  }
+
+  .btn {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .btn-icon {
+    min-width: 44px;
+  }
+
+  .btn-sm,
+  .btn-xs {
+    min-height: 38px;
+  }
+}
+
 /* =====================================================================
    FORM CONTROLS
    ===================================================================== */
@@ -204,7 +235,7 @@
    ===================================================================== */
 @layer components {
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold
+    @apply inline-flex max-w-full items-center gap-1.5 break-words rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold
            uppercase tracking-[0.04em] ring-1 ring-inset;
   }
 
@@ -343,6 +374,31 @@
   /* Compact numeric column shared by the report tables. */
   .num {
     @apply text-right tabular-nums;
+  }
+
+  /* Keep wide tables inside their card on phones instead of widening the page. */
+  .overflow-x-auto {
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Viewport-clamped donut tooltip. Positioned from Analytics.jsx so it can
+     escape the chart wrapper and sit above every app-layer surface. */
+  .pie-tooltip {
+    @apply pointer-events-none fixed z-[70] flex max-w-[min(18rem,calc(100vw-1rem))] items-start
+           gap-2.5 rounded-xl border border-slate-200 bg-surface px-3 py-2.5 text-xs shadow-pop;
+  }
+
+  .pie-tooltip-swatch {
+    @apply mt-0.5 h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/70;
+  }
+
+  .pie-tooltip-label {
+    @apply break-words font-semibold leading-tight text-ink;
+  }
+
+  .pie-tooltip-value {
+    @apply mt-1 font-medium leading-tight tabular-nums text-ink-muted;
   }
 }
 
@@ -688,6 +744,16 @@
     color: #e8edf7 !important;
   }
 
+  .dark .pie-tooltip {
+    background-color: #141c2b !important;
+    border-color: #273347 !important;
+    box-shadow: 0 18px 42px -16px rgb(0 0 0 / 0.75);
+  }
+
+  .dark .pie-tooltip-swatch {
+    --tw-ring-color: rgb(255 255 255 / 0.16);
+  }
+
   .dark .recharts-legend-item-text {
     color: #c7d2e3;
   }
@@ -802,6 +868,10 @@
     break-inside: avoid;
     border: 1px solid #d0d5dd !important;
     box-shadow: none !important;
+  }
+
+  .pie-tooltip {
+    display: none !important;
   }
 
   .print-break {

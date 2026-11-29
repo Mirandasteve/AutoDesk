@@ -314,7 +314,7 @@ export default function MlStatus() {
         >
           {evaluation ? (
             <>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Metric
                   label="Accuracy"
                   value={evaluation.accuracy}
@@ -448,7 +448,7 @@ export default function MlStatus() {
           description="Aggregated prediction events recorded by employee browsers and stored in PostgreSQL."
           actions={
             <div className="flex flex-wrap items-center gap-2">
-              <div className="flex rounded-xl border border-line bg-surface p-1" aria-label="Telemetry date range">
+              <div className="flex max-w-full flex-wrap rounded-xl border border-line bg-surface p-1" aria-label="Telemetry date range">
                 {[
                   { value: '7d', label: '7 days' },
                   { value: '30d', label: '30 days' },
@@ -457,7 +457,7 @@ export default function MlStatus() {
                   <button
                     key={option.value}
                     type="button"
-                    className={`rounded-lg px-3 py-2 text-xs font-semibold transition ${
+                    className={`min-h-11 rounded-lg px-3 py-2 text-xs font-semibold transition sm:min-h-0 ${
                       period === option.value
                         ? 'bg-brand-600 text-white shadow-sm'
                         : 'text-ink-soft hover:bg-slate-100 hover:text-ink'
@@ -789,7 +789,7 @@ export default function MlStatus() {
         Re-run the pipeline on any ticket from{' '}
         <Link
           to="/admin/tickets"
-          className="inline-flex items-center gap-1 font-semibold text-brand-700 hover:underline"
+          className="-my-2 inline-flex min-h-11 items-center gap-1 py-2 font-semibold text-brand-700 hover:underline"
         >
           All tickets
           <ArrowRightIcon className="h-3 w-3" />
@@ -836,7 +836,10 @@ function DailyBarChart({ data, valueKey, valueLabel, colorClass }) {
         const value = Number(item[valueKey]) || 0
         const width = (value / maxValue) * 100
         return (
-          <div key={item.date} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] items-center gap-3">
+          <div
+            key={item.date}
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)_2rem] items-center gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)_2.5rem] sm:gap-3"
+          >
             <span className="text-xs text-ink-muted">{formatDateLabel(item.date)}</span>
             <div
               className="h-3 overflow-hidden rounded-full bg-slate-100"
@@ -925,7 +928,10 @@ function DailyCategoryChart({ data }) {
       {dates.map((date) => {
         const total = categories.reduce((sum, category) => sum + (lookup.get(`${date}|${category}`) || 0), 0)
         return (
-          <div key={date} className="grid grid-cols-[5.5rem_minmax(0,1fr)_2rem] items-center gap-3">
+          <div
+            key={date}
+            className="grid grid-cols-[3.5rem_minmax(0,1fr)_2rem] items-center gap-2 sm:grid-cols-[5.5rem_minmax(0,1fr)_2rem] sm:gap-3"
+          >
             <span className="text-xs text-ink-muted">{formatDateLabel(date)}</span>
             <div className="flex h-3 overflow-hidden rounded-full bg-slate-100" aria-label={`${date}: ${total} predictions`}>
               {categories.map((category, index) => {

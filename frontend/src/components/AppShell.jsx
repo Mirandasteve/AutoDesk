@@ -180,7 +180,7 @@ function SidebarContent({ role, user, unread, onNavigate, onLogout }) {
             <span className={`badge badge-soft ${ROLE_BADGE[user?.role] ?? 'badge-role-employee'}`}>
               {user?.role}
             </span>
-            {user?.team && <span className="chip">{user.team}</span>}
+            {user?.team && <span className="chip max-w-full truncate">{user.team}</span>}
           </div>
 
           <button type="button" onClick={onLogout} className="btn-secondary btn-sm mt-3 w-full">
@@ -322,7 +322,7 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* ---- Mobile top bar ---- */}
-        <div className="sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-hairline bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
+        <div className="no-print sticky top-0 z-40 flex items-center justify-between gap-3 border-b border-hairline bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

@@ -99,17 +99,19 @@ export function PageHeader({ title, description, eyebrow, icon, actions, childre
           {icon && <IconTile icon={icon} size="lg" className="mt-0.5" />}
           <div className="min-w-0">
             {eyebrow && <p className="micro-label mb-1.5">{eyebrow}</p>}
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">
               {title}
             </h1>
             {description && (
-              <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-muted">
+              <p className="mt-1.5 max-w-2xl break-words text-sm leading-relaxed text-ink-muted">
                 {description}
               </p>
             )}
           </div>
         </div>
-        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>
+        )}
       </div>
       {children && <div className="mt-5">{children}</div>}
     </div>
@@ -132,10 +134,10 @@ export function StatCard({ label, value, hint, tone = 'default', icon }) {
   return (
     <div className={`card border p-5 ${tones[tone] ?? tones.default}`}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.8125rem] font-medium text-ink-muted">{label}</p>
+        <p className="min-w-0 break-words text-[0.8125rem] font-medium text-ink-muted">{label}</p>
         {icon && <IconTile icon={icon} tone={iconTone} size="sm" />}
       </div>
-      <p className="mt-3 text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink">
+      <p className="mt-3 break-words text-[1.75rem] font-semibold leading-none tracking-tight tabular-nums text-ink">
         {value}
       </p>
       {hint && <p className="mt-2 text-xs leading-snug text-ink-muted">{hint}</p>}
@@ -358,8 +360,12 @@ export function Alert({ tone = 'info', title, children, onDismiss }) {
     <div role="status" className={`flex items-start gap-3 rounded-xl border p-4 ${config.wrap}`}>
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${config.iconClass}`} />
       <div className="min-w-0 flex-1">
-        {title && <p className="text-sm font-semibold">{title}</p>}
-        {children && <div className={`text-sm leading-relaxed ${title ? 'mt-1' : ''}`}>{children}</div>}
+        {title && <p className="break-words text-sm font-semibold">{title}</p>}
+        {children && (
+          <div className={`break-words text-sm leading-relaxed ${title ? 'mt-1' : ''}`}>
+            {children}
+          </div>
+        )}
       </div>
       {onDismiss && (
         <button
@@ -394,7 +400,7 @@ export function Field({ label, htmlFor, error, hint, required, children }) {
       {error && (
         <p className="field-error">
           <AlertCircleIcon className="mt-px h-3.5 w-3.5 shrink-0" />
-          <span>{error}</span>
+          <span className="break-words">{error}</span>
         </p>
       )}
     </div>
@@ -453,7 +459,7 @@ export function SearchInput(props) {
 export function KeyValue({ label, children, mono = false }) {
   return (
     <div className="flex items-start justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-[0.8125rem] text-ink-muted">{label}</dt>
+      <dt className="max-w-[45%] shrink-0 break-words text-[0.8125rem] text-ink-muted">{label}</dt>
       <dd
         className={`min-w-0 break-words text-right text-[0.8125rem] font-semibold text-ink ${
           mono ? 'font-mono text-xs' : ''
@@ -602,13 +608,15 @@ export function Modal({ open, title, onClose, children, footer, size = 'md' }) {
           widths[size] ?? widths.md
         }`}
       >
-        <div className="flex items-center justify-between gap-4 border-b border-hairline px-5 py-4 sm:px-6">
-          <h2 className="text-base font-semibold tracking-tight text-ink">{title}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-hairline px-5 py-4 sm:px-6">
+          <h2 className="min-w-0 break-words text-base font-semibold tracking-tight text-ink">
+            {title}
+          </h2>
           <button type="button" onClick={onClose} className="btn-icon -mr-1" aria-label="Close">
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+        <div className="max-h-[min(70vh,32rem)] overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer && (
           <div className="flex flex-wrap justify-end gap-2 border-t border-hairline bg-slate-50/70 px-5 py-3.5 sm:px-6">
             {footer}
@@ -676,7 +684,7 @@ export function Pagination({ pagination, onChange }) {
       <div className="flex items-center gap-1">
         <button
           type="button"
-          className="btn-icon h-8 w-8"
+          className="btn-icon min-h-11 min-w-11 sm:h-8 sm:min-h-8 sm:w-8 sm:min-w-8"
           aria-label="Previous page"
           disabled={!pagination.has_prev && page <= 1}
           onClick={() => onChange(page - 1)}
@@ -690,7 +698,7 @@ export function Pagination({ pagination, onChange }) {
             type="button"
             onClick={() => onChange(pageNumber)}
             aria-current={pageNumber === page ? 'page' : undefined}
-            className={`h-8 min-w-8 rounded-lg px-2 text-xs font-semibold tabular-nums transition ${
+            className={`min-h-11 min-w-11 rounded-lg px-2 text-xs font-semibold tabular-nums transition sm:h-8 sm:min-h-8 sm:min-w-8 ${
               pageNumber === page
                 ? 'bg-brand-600 text-white shadow-sm'
                 : 'text-ink-soft hover:bg-slate-100 hover:text-ink'
@@ -702,7 +710,7 @@ export function Pagination({ pagination, onChange }) {
 
         <button
           type="button"
-          className="btn-icon h-8 w-8"
+          className="btn-icon min-h-11 min-w-11 sm:h-8 sm:min-h-8 sm:w-8 sm:min-w-8"
           aria-label="Next page"
           disabled={!pagination.has_next || page >= total_pages}
           onClick={() => onChange(page + 1)}

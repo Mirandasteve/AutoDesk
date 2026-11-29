@@ -261,7 +261,7 @@ export default function AgentDashboard() {
 
             <Link
               to="/agent/tickets"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:underline"
+              className="-my-2 mt-3 inline-flex min-h-11 items-center gap-1.5 py-2 text-xs font-semibold text-brand-700 hover:underline"
             >
               Open the full queue
               <ArrowRightIcon className="h-3.5 w-3.5" />
